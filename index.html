@@ -439,7 +439,7 @@
     const STORAGE_KEY = 'qala_ai_issues_v2';
     const API_KEY_STORAGE = 'qala_ai_gemini_key';
     const WEB3FORMS_KEY_STORAGE = 'qala_ai_web3forms_key';
-    const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6K_1gr7SHjJy52eBU5KQ-I6X9vnUg_RpfO_IVuKQ5v8wg';
+    const WORKER_PROXY_URL = 'https://qala-ai-proxy.mvslrogt.workers.dev';
     const DEFAULT_WEB3FORMS_KEY = '2b72341f-0505-4b60-9ecb-7056303cedb3';
     const ADMIN_EMAIL = 'ilesaika07@gmail.com';
     const ALMATY_CENTER = [43.246, 76.945];
@@ -885,10 +885,7 @@
       btn.disabled = true;
       btn.innerHTML = `<span class="animate-pulse">ИИ анализирует изображение...</span>`;
 
-      let apiKey = DEFAULT_GEMINI_KEY;
-      try { apiKey = localStorage.getItem(API_KEY_STORAGE) || DEFAULT_GEMINI_KEY; } catch (e) {}
-
-      if (apiKey && draftPhotoDataUrl.startsWith('data:image')) {
+      if (WORKER_PROXY_URL && draftPhotoDataUrl.startsWith('data:image')) {
         const base64Data = draftPhotoDataUrl.split(',')[1];
         const mimeType = draftPhotoDataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
         const promptText = [
@@ -915,52 +912,53 @@
           }]
         });
 
-        const endpoints = [
-          { name: 'Gemini 3.5 Flash-Lite', url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}` },
-          { name: 'Gemini 3.8 Flash', url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(apiKey)}` }
-        ];
-
-        const errorMsgs = [];
-        for (const ep of endpoints) {
-          try {
-            const resp = await callGeminiWithRetry(ep.url, payloadBody);
-            if (resp.ok) {
-              const data = await resp.json();
-              const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-              const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-              if (jsonMatch) {
-                const parsed = JSON.parse(jsonMatch[0]);
-                showAiResult({
-                  category: parsed.category || 'Другой барьер доступности',
-                  priority: ['Высокий', 'Средний', 'Низкий'].includes(parsed.priority) ? parsed.priority : 'Средний',
-                  confidence: Number(parsed.confidence) || 92,
-                  description: (parsed.description || 'ИИ проанализировал изображение.') + ' [Gemini Vision]'
-                });
-                btn.disabled = false;
-                btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-                if (window.lucide) lucide.createIcons();
-                return;
-              }
-            } else {
-              const errData = await resp.json().catch(() => ({}));
-              errorMsgs.push(`${ep.name} → HTTP ${resp.status}: ${errData?.error?.message || resp.statusText}`);
+        try {
+          const resp = await callGeminiWithRetry(WORKER_PROXY_URL, payloadBody);
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              showAiResult({
+                category: parsed.category || 'Другой барьер доступности',
+                priority: ['Высокий', 'Средний', 'Низкий'].includes(parsed.priority) ? parsed.priority : 'Средний',
+                confidence: Number(parsed.confidence) || 92,
+                description: (parsed.description || 'ИИ проанализировал изображение.') + ' [Gemini Vision]'
+              });
+              btn.disabled = false;
+              btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
+              if (window.lucide) lucide.createIcons();
+              return;
             }
-          } catch (err) {
-            errorMsgs.push(`${ep.name} → ${err?.message || 'Ошибка сети'}`);
+          } else {
+            const errData = await resp.json().catch(() => ({}));
+            if (!draftSampleType) {
+              showAiResult({
+                category: 'Ошибка ИИ-прокси',
+                priority: 'Средний',
+                confidence: 0,
+                description: `HTTP ${resp.status}: ${errData?.error?.message || resp.statusText}`
+              });
+              btn.disabled = false;
+              btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
+              if (window.lucide) lucide.createIcons();
+              return;
+            }
           }
-        }
-
-        if (errorMsgs.length > 0 && !draftSampleType) {
-          showAiResult({
-            category: 'Ошибка запроса к Gemini API',
-            priority: 'Средний',
-            confidence: 0,
-            description: errorMsgs.join(' | ')
-          });
-          btn.disabled = false;
-          btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-          if (window.lucide) lucide.createIcons();
-          return;
+        } catch (err) {
+          if (!draftSampleType) {
+            showAiResult({
+              category: 'Ошибка сети',
+              priority: 'Средний',
+              confidence: 0,
+              description: err?.message || 'Не удалось связаться с сервером ИИ'
+            });
+            btn.disabled = false;
+            btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
+            if (window.lucide) lucide.createIcons();
+            return;
+          }
         }
       }
 
