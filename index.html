@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
     body {
@@ -44,6 +45,30 @@
       background: #cbd5e1;
       border-radius: 9999px;
     }
+    :focus-visible {
+      outline: 3px solid #0891b2 !important;
+      outline-offset: 2px !important;
+    }
+    html, body {
+      overflow-x: hidden;
+    }
+    .skip-link {
+      position: fixed;
+      left: 12px;
+      top: -100px;
+      z-index: 9999;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      transition: top 0.15s ease;
+    }
+    .skip-link:focus {
+      top: 12px;
+    }
     .hero-gradient {
       background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.22), transparent 45%),
                   radial-gradient(circle at bottom left, rgba(14, 165, 233, 0.14), transparent 50%),
@@ -52,6 +77,7 @@
   </style>
 </head>
 <body class="text-slate-900 min-h-screen flex flex-col">
+  <a href="#mainContent" class="skip-link">Перейти к основному контенту</a>
 
   <!-- Современная стеклянная шапка -->
   <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
@@ -61,19 +87,26 @@
           QA
         </div>
         <div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <h1 class="text-lg sm:text-xl font-black tracking-tight text-slate-900">QALA AI</h1>
             <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200/80">
               Алматы · Live
             </span>
+            <span id="cloudDbStatus" role="status" aria-live="polite" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-900 border border-amber-300/80">
+              БД: ожидание ключей
+            </span>
           </div>
-          <p class="text-[11px] sm:text-xs text-slate-500">Умный город, доступный каждому</p>
+          <p class="text-[11px] sm:text-xs text-slate-600">Умный город, доступный каждому</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="roleBadgeBtn" type="button" aria-label="Управление ролью доступа и вход для модератора" class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition" title="Управление ролью и вход для модератора">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-slate-500"></i>
+          <span id="roleBadgeText">Житель</span>
+        </button>
 
-        <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white transition shadow-md shadow-cyan-600/20">
+        <button id="openAddModalBtn" type="button" aria-label="Добавить новую проблему доступности" class="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-gradient-to-r from-cyan-700 to-teal-700 hover:from-cyan-600 hover:to-teal-600 text-white transition shadow-md shadow-cyan-900/20">
           <i data-lucide="camera" class="w-4 h-4"></i>
           <span>Добавить проблему</span>
         </button>
@@ -82,13 +115,13 @@
   </header>
 
   <!-- Toast уведомление -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xl border border-slate-700/60 flex items-center gap-2.5">
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-2xl shadow-xl border border-slate-700/60 flex items-center gap-2.5">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-cyan-400 shrink-0"></i>
     <span id="toastText">Готово</span>
   </div>
 
   <!-- Основной контент -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 flex flex-col gap-5">
+  <main id="mainContent" tabindex="-1" class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 flex-1 flex flex-col gap-4 sm:gap-5 focus:outline-none">
 
     <!-- Привлекательный Hero-блок + Живая статистика -->
     <section class="hero-gradient rounded-3xl p-5 sm:p-6 text-white shadow-lg border border-slate-800/80 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -100,7 +133,7 @@
         <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug">
           Сделаем улицы Алматы удобными для каждого за 10 секунд
         </h2>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
           Сфотографируйте разбитый тротуар, высокий бордюр или препятствие — нейросеть сама определит проблему и приоритет, а мы передадим обращение в акимат.
         </p>
         <div class="pt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
@@ -120,7 +153,7 @@
         </div>
         <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3">
           <div class="text-[11px] text-rose-200">Срочные</div>
-          <div id="statHigh" class="text-2xl font-black text-rose-400 mt-0.5">0</div>
+          <div id="statHigh" class="text-2xl font-black text-rose-300 mt-0.5">0</div>
         </div>
         <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3">
           <div class="text-[11px] text-sky-200">В акимате</div>
@@ -128,7 +161,7 @@
         </div>
         <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3">
           <div class="text-[11px] text-emerald-200">Решено</div>
-          <div id="statResolved" class="text-2xl font-black text-emerald-400 mt-0.5">0</div>
+          <div id="statResolved" class="text-2xl font-black text-emerald-300 mt-0.5">0</div>
         </div>
       </div>
     </section>
@@ -138,35 +171,35 @@
       <div class="flex flex-wrap items-center gap-2.5">
         <div class="relative flex-1 min-w-[210px]">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input id="searchInput" type="text" placeholder="Поиск по улице, району или проблеме..." class="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:bg-white transition" />
+          <input id="searchInput" type="text" aria-label="Поиск обращений по улице, району или типу проблемы" placeholder="Поиск по улице, району или проблеме..." class="min-h-[44px] w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600 focus:bg-white transition" />
         </div>
-        <select id="filterPriority" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 font-medium text-slate-700">
+        <select id="filterPriority" aria-label="Фильтр по приоритету" class="min-h-[44px] flex-1 sm:flex-none px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600 font-medium text-slate-800">
           <option value="all">Все приоритеты</option>
           <option value="Высокий">Высокий</option>
           <option value="Средний">Средний</option>
           <option value="Низкий">Низкий</option>
         </select>
-        <select id="filterStatus" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500 font-medium text-slate-700">
+        <select id="filterStatus" aria-label="Фильтр по статусу обращения" class="min-h-[44px] flex-1 sm:flex-none px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600 font-medium text-slate-800">
           <option value="all">Все статусы</option>
           <option value="Новая">Новая</option>
           <option value="Передано в акимат">Передано в акимат</option>
           <option value="В работе">В работе</option>
           <option value="Решено">Решено</option>
         </select>
-        <button id="resetViewBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+        <button id="resetViewBtn" type="button" aria-label="Показать весь Алматы на карте" class="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 transition">
           <i data-lucide="locate-fixed" class="w-4 h-4 text-cyan-600"></i>
           <span>Весь город</span>
         </button>
       </div>
 
       <!-- Быстрые фильтры по категориям -->
-      <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-[11px] font-semibold text-slate-400 mr-1">Категории:</span>
-        <button type="button" data-cat="all" class="cat-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Все</button>
-        <button type="button" data-cat="тротуар" class="cat-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Ямы и тротуары</button>
-        <button type="button" data-cat="пандус" class="cat-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Нет пандуса</button>
-        <button type="button" data-cat="тактиль" class="cat-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Тактильная плитка</button>
-        <button type="button" data-cat="машина" class="cat-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Авто на пути</button>
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Фильтр по категориям проблем">
+        <span class="text-xs font-semibold text-slate-600 mr-0.5">Категории:</span>
+        <button type="button" data-cat="all" aria-pressed="true" class="cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Все</button>
+        <button type="button" data-cat="тротуар" aria-pressed="false" class="cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Ямы и тротуары</button>
+        <button type="button" data-cat="пандус" aria-pressed="false" class="cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Пандусы</button>
+        <button type="button" data-cat="тактиль" aria-pressed="false" class="cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Тактильная плитка</button>
+        <button type="button" data-cat="машина" aria-pressed="false" class="cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition">Авто на пути</button>
       </div>
     </section>
 
@@ -180,17 +213,17 @@
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="map-pin" class="w-4 h-4 text-cyan-600"></i>
-              <span>Точки на карте (<span id="filteredCount">0</span>)</span>
+              <span>Точки на карте (<span id="filteredCount" aria-live="polite">0</span>)</span>
             </h2>
-            <span class="text-[11px] font-medium text-slate-400">Кликните для фото</span>
+            <span class="text-[11px] font-medium text-slate-600">Кликните для фото</span>
           </div>
-          <div id="issuesList" class="p-3 space-y-2.5 max-h-[505px] overflow-y-auto custom-scroll"></div>
+          <div id="issuesList" role="region" aria-label="Список обращений о проблемах доступности" class="p-3 space-y-2.5 max-h-[505px] overflow-y-auto custom-scroll"></div>
         </div>
 
         <!-- Режим детальной карточки выбранной точки -->
         <div id="detailView" class="hidden flex-col">
           <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-            <button id="backToListBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-cyan-700 transition">
+            <button id="backToListBtn" type="button" aria-label="Вернуться к списку всех точек" class="min-h-[44px] px-2 -ml-2 rounded-xl inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 hover:text-cyan-800 hover:bg-slate-100 transition">
               <i data-lucide="arrow-left" class="w-4 h-4"></i>
               <span>Ко всем точкам</span>
             </button>
@@ -223,12 +256,12 @@
 
             <!-- Подтверждение (анти-дубли) -->
             <div class="flex items-center justify-between gap-2">
-              <button id="upvoteBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-slate-700 transition">
+              <button id="upvoteBtn" type="button" aria-label="Подтвердить наличие этой проблемы" class="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-300 bg-white hover:bg-cyan-50 hover:border-cyan-400 text-slate-800 transition">
                 <i data-lucide="thumbs-up" class="w-3.5 h-3.5 text-cyan-600"></i>
                 <span>Подтвердить</span>
                 <span id="detailVotes" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-900 font-extrabold">0</span>
               </button>
-              <span id="detailDate" class="text-[11px] font-medium text-slate-400"></span>
+              <span id="detailDate" class="text-[11px] font-medium text-slate-600"></span>
             </div>
 
             <!-- Блок: Связь с администрацией -->
@@ -245,37 +278,44 @@
                 <div class="text-[11px] text-slate-600">
                   Получатель: <span class="font-mono font-bold text-slate-800">ilesaika07@gmail.com</span>
                 </div>
-                <select id="adminDepartment" class="w-full px-3 py-2 text-xs bg-white border border-cyan-200 rounded-xl focus:outline-none font-medium">
+                <select id="adminDepartment" aria-label="Выберите ведомство для отправки обращения" class="min-h-[44px] w-full px-3 py-2 text-xs bg-white border border-cyan-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600 font-medium text-slate-900">
                   <option value="Open Almaty (1308)">Open Almaty (1308) — единая приёмная</option>
                   <option value="Управление городской мобильности г. Алматы">Управление городской мобильности г. Алматы</option>
                   <option value="Акимат Алмалинского / Медеуского района">Районный акимат (благоустройство)</option>
                 </select>
-                <input id="adminSenderInput" type="text" placeholder="Ваше имя или контакт для ответа (необязательно)" class="w-full px-3 py-2 text-xs bg-white border border-cyan-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" />
-                <textarea id="adminMessageInput" rows="2" placeholder="Дополнительное сообщение администрации (необязательно)..." class="w-full px-3 py-2 text-xs bg-white border border-cyan-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
-                <button id="sendToAdminBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60">
+                <input id="adminSenderInput" type="text" aria-label="Ваше имя или контакт для ответа" placeholder="Ваше имя или контакт для ответа (необязательно)" class="min-h-[44px] w-full px-3 py-2 text-xs bg-white border border-cyan-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600" />
+                <textarea id="adminMessageInput" rows="2" aria-label="Дополнительное сообщение администрации" placeholder="Дополнительное сообщение администрации (необязательно)..." class="w-full px-3 py-2 text-xs bg-white border border-cyan-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600"></textarea>
+                <button id="sendToAdminBtn" type="button" aria-label="Отправить обращение на почту администрации ilesaika07@gmail.com" class="min-h-[44px] w-full py-2.5 px-3 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-60">
                   <i data-lucide="send" class="w-3.5 h-3.5"></i>
                   <span>Отправить на ilesaika07@gmail.com</span>
                 </button>
                 <div id="adminDeliveryNote" class="hidden text-[11px] rounded-xl px-3 py-2 bg-white border border-cyan-200 text-slate-700"></div>
                 <div class="grid grid-cols-2 gap-2">
-                  <a id="mailtoAdminLink" href="mailto:ilesaika07@gmail.com" class="py-1.5 px-2.5 rounded-xl border border-cyan-300 bg-white hover:bg-cyan-100/50 text-cyan-800 text-[11px] font-bold text-center transition">
+                  <a id="mailtoAdminLink" href="mailto:ilesaika07@gmail.com" aria-label="Открыть черновик обращения в почтовом клиенте" class="min-h-[44px] flex items-center justify-center py-2 px-2.5 rounded-xl border border-cyan-400 bg-white hover:bg-cyan-100/60 text-cyan-900 text-xs font-bold text-center transition">
                     Открыть в почте
                   </a>
-                  <button id="copyAdminTextBtn" type="button" class="py-1.5 px-2.5 rounded-xl border border-cyan-300 bg-white hover:bg-cyan-100/50 text-cyan-800 text-[11px] font-bold transition">
+                  <button id="copyAdminTextBtn" type="button" aria-label="Скопировать текст обращения" class="min-h-[44px] py-2 px-2.5 rounded-xl border border-cyan-400 bg-white hover:bg-cyan-100/60 text-cyan-900 text-xs font-bold transition">
                     Копировать текст
                   </button>
                 </div>
               </div>
 
-              <!-- Статус от ведомства -->
-              <div class="pt-2 border-t border-cyan-200/70 flex items-center justify-between gap-2">
-                <span class="text-[11px] font-medium text-slate-600">Статус от ведомства:</span>
-                <select id="adminStatusSelect" class="px-2.5 py-1 text-[11px] font-bold bg-white border border-cyan-200 rounded-lg focus:outline-none">
-                  <option value="Новая">Новая</option>
-                  <option value="Передано в акимат">Передано в акимат</option>
-                  <option value="В работе">В работе</option>
-                  <option value="Решено">Решено</option>
-                </select>
+              <!-- Статус от ведомства (смена доступна только модератору) -->
+              <div class="pt-2 border-t border-cyan-200/70 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-medium text-slate-600">Статус от ведомства:</span>
+                  <select id="adminStatusSelect" aria-label="Изменить статус обращения (только для модератора)" class="hidden min-h-[44px] px-2.5 py-1.5 text-xs font-bold bg-white border border-cyan-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-600" disabled>
+                    <option value="Новая">Новая</option>
+                    <option value="Передано в акимат">Передано в акимат</option>
+                    <option value="В работе">В работе</option>
+                    <option value="Решено">Решено</option>
+                  </select>
+                  <span id="residentStatusReadonly" class="px-2.5 py-1 text-[11px] font-bold bg-white/80 text-slate-700 border border-slate-200 rounded-lg">Новая</span>
+                </div>
+                <div id="moderatorStatusHint" class="text-[10px] text-slate-500 flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3 h-3 text-slate-400"></i>
+                  <span>Смена статуса на «В работе» и «Решено» доступна только модератору.</span>
+                </div>
               </div>
             </div>
 
@@ -287,8 +327,8 @@
               </h4>
               <div id="commentsList" class="space-y-2"></div>
               <form id="commentForm" class="flex gap-2">
-                <input id="commentInput" type="text" placeholder="Добавить комментарий или уточнение..." class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" required />
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
+                <input id="commentInput" type="text" aria-label="Текст комментария или уточнения" placeholder="Добавить комментарий или уточнение..." class="min-h-[44px] flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-600" required />
+                <button type="submit" aria-label="Отправить комментарий" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
                   Отправить
                 </button>
               </form>
@@ -300,7 +340,7 @@
       <!-- Правая панель: Интерактивная карта с плавающей легендой -->
       <div class="lg:col-span-7">
         <div class="bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-sm relative">
-          <div id="map"></div>
+          <div id="map" role="region" aria-label="Интерактивная карта проблем доступности в Алматы"></div>
 
           <!-- Плашка режима выбора точки на карте -->
           <div id="mapPickBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-[400] bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl flex items-center gap-2">
@@ -321,19 +361,40 @@
   </main>
 
   <!-- Модальное окно: Добавить проблему -->
-  <div id="addModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-sm z-10">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">Новая точка на карте</h3>
+          <h3 id="addModalTitle" class="text-base font-extrabold text-slate-900">Новая точка на карте</h3>
           <p class="text-xs text-slate-500">Загрузите фото — ИИ сам определит барьер и приоритет</p>
         </div>
-        <button id="closeAddModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+        <button id="closeAddModalBtn" type="button" aria-label="Закрыть окно добавления проблемы" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <div class="p-5 space-y-4">
+        <!-- Переключатель режима анализа -->
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80" role="group" aria-label="Режим анализа">
+            <button id="modeRealBtn" type="button" aria-pressed="true" class="min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-600"></i>
+              <span>Реальный анализ</span>
+            </button>
+            <button id="modeDemoBtn" type="button" aria-pressed="false" class="min-h-[44px] py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-amber-600"></i>
+              <span>Демо-режим</span>
+            </button>
+          </div>
+          <div id="demoModeBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 flex items-start gap-2 text-xs text-amber-900">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+              <span class="font-bold">Демо-данные, не реальный анализ.</span>
+              <span class="text-amber-800"> Ответ формируется из заранее подготовленных примеров без вызова Gemini API.</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Шаг 1: Фото -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Фотография проблемы</label>
@@ -344,28 +405,28 @@
                 <i data-lucide="upload-cloud" class="w-6 h-6"></i>
               </div>
               <span class="text-xs font-bold text-slate-700">Нажмите, чтобы загрузить фото с телефона или ПК</span>
-              <span class="text-[11px] text-slate-400 mt-0.5">JPG, PNG · Gemini Vision проанализирует снимок</span>
+              <span class="text-[11px] text-slate-600 mt-0.5">JPG, PNG · Gemini Vision проанализирует снимок</span>
             </div>
             <input id="photoUpload" type="file" accept="image/*" class="hidden" />
           </label>
 
           <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] text-slate-400">Или тест на примере:</span>
-            <button type="button" data-sample="pothole" class="sample-photo-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Яма на тротуаре</button>
-            <button type="button" data-sample="curb" class="sample-photo-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Нет пандуса</button>
-            <button type="button" data-sample="car" class="sample-photo-btn px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Машина на плитке</button>
+            <span class="text-[11px] text-slate-600">Или тест на примере:</span>
+            <button type="button" data-sample="pothole" class="sample-photo-btn min-h-[44px] px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Яма на тротуаре</button>
+            <button type="button" data-sample="curb" class="sample-photo-btn min-h-[44px] px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Нет пандуса</button>
+            <button type="button" data-sample="car" class="sample-photo-btn min-h-[44px] px-3 py-2 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Машина на плитке</button>
           </div>
         </div>
 
-        <button id="runAiBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-cyan-600/20 flex items-center justify-center gap-2 disabled:opacity-50">
+        <button id="runAiBtn" type="button" class="min-h-[44px] w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-cyan-600/20 flex items-center justify-center gap-2 disabled:opacity-50">
           <i data-lucide="sparkles" class="w-4 h-4"></i>
           <span>Определить проблему с помощью ИИ</span>
         </button>
 
         <!-- Результат ИИ -->
         <div id="aiResultBox" class="hidden rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Результат ИИ-анализа</span>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="aiModeBadge" class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200">Реальный анализ</span>
             <span id="aiConfidenceText" class="text-[11px] font-mono font-bold text-slate-500"></span>
           </div>
           <div class="flex items-center justify-between gap-2">
@@ -375,7 +436,47 @@
           <p id="aiDescText" class="text-xs text-slate-600 leading-relaxed"></p>
         </div>
 
-        <!-- Шаг 2: Место на карте вместо координат -->
+        <!-- Ошибка API (не сохраняется как обращение) -->
+        <div id="aiErrorBox" class="hidden rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2.5" role="alert">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div id="aiErrorTitle" class="text-xs font-extrabold text-rose-900">Ошибка анализа Gemini API</div>
+              <p id="aiErrorText" class="text-xs text-rose-800 leading-relaxed break-words"></p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-rose-700 font-medium">Результат не сохранён как обращение.</span>
+            <button id="retryAiBtn" type="button" class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+              <span>Повторить</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Отклонённое фото (не подходит / размытое / исправная инфраструктура) -->
+        <div id="aiRejectBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2.5" role="alert">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="aiRejectBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-200/80 text-amber-900 border border-amber-300">Фото отклонено</span>
+            <span id="aiRejectConfidenceText" class="text-[11px] font-mono font-bold text-amber-800"></span>
+          </div>
+          <div class="flex items-start gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5"></i>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div id="aiRejectTitle" class="text-xs font-extrabold text-amber-950">Обращение не может быть создано</div>
+              <p id="aiRejectText" class="text-xs text-amber-900 leading-relaxed break-words"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-200/80">
+            <span class="text-[11px] text-amber-800 font-semibold">Публикация заблокирована.</span>
+            <button id="chooseAnotherPhotoBtn" type="button" class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>Другое фото</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Шаг 2: Место на карте + Geolocation API и проверка расстояния -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">2. Место на карте (вместо ввода координат)</label>
           <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5">
@@ -383,34 +484,129 @@
               <div class="text-xs text-slate-700 font-semibold" id="selectedPlaceLabel">
                 Центр Алматы (можно выбрать на карте)
               </div>
-              <button id="pickOnMapBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-300 hover:border-cyan-500 text-xs font-bold text-slate-800 transition shadow-xs">
-                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-600"></i>
-                <span>Выбрать на карте</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="detectLocationBtn" type="button" aria-label="Определить моё текущее местоположение по GPS" class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 text-xs font-bold text-cyan-800 transition disabled:opacity-60">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5 text-cyan-700"></i>
+                  <span>Моё местоположение</span>
+                </button>
+                <button id="pickOnMapBtn" type="button" aria-label="Открыть карту на весь экран для выбора местоположения" class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-300 hover:border-cyan-500 text-xs font-bold text-slate-800 transition shadow-xs">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-cyan-600"></i>
+                  <span id="pickOnMapBtnText">Указать точку на карте</span>
+                </button>
+              </div>
             </div>
-            <input id="addressInput" type="text" placeholder="Уточните ориентир (например: рядом с остановкой Абая)" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+
+            <!-- Статус геолокации и настраиваемый порог расхождения -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+              <div id="geoStatusBadge" role="status" aria-live="polite" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <i data-lucide="navigation" class="w-3 h-3 text-slate-400"></i>
+                <span>Нажмите «Моё местоположение», чтобы запросить доступ к GPS.</span>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 font-medium shrink-0">
+                <span>Порог:</span>
+                <select id="geoThresholdSelect" aria-label="Порог расхождения координат с GPS" class="min-h-[44px] px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                  <option value="200">200 м</option>
+                  <option value="300" selected>300 м</option>
+                  <option value="400">400 м</option>
+                  <option value="500">500 м</option>
+                </select>
+              </label>
+            </div>
+
+            <!-- Предупреждение о большом расхождении координат -->
+            <div id="geoDistanceWarning" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3 space-y-2" role="alert">
+              <div class="flex items-start gap-2 text-xs text-amber-950">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                <div class="leading-snug">
+                  <div class="font-bold">Точка далеко от вашего местоположения</div>
+                  <p id="geoDistanceText" class="text-[11px] text-amber-900 mt-0.5"></p>
+                </div>
+              </div>
+              <label class="flex items-start gap-2 text-[11px] font-semibold text-amber-900 cursor-pointer select-none">
+                <input id="confirmManualLocationCheckbox" type="checkbox" class="mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500" />
+                <span>Подтверждаю, что проблема находится именно в выбранной вручную точке.</span>
+              </label>
+            </div>
+
+            <!-- Мини-превью выбранной точки -->
+            <div id="miniMapPreviewWrap" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 cursor-pointer group" role="button" tabindex="0" aria-label="Изменить выбранную точку на карте">
+              <div id="miniMapPreview" class="w-full h-[132px] pointer-events-none"></div>
+              <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/10 transition flex items-end justify-between p-2 pointer-events-none z-[400]">
+                <span id="miniMapCoordsPill" class="px-2 py-0.5 rounded-lg bg-slate-900/80 text-white text-[10px] font-semibold backdrop-blur-xs"></span>
+                <span class="px-2 py-0.5 rounded-lg bg-white/95 text-slate-800 text-[10px] font-bold shadow-sm border border-slate-200">Изменить</span>
+              </div>
+            </div>
+
+            <input id="addressInput" type="text" aria-label="Адрес или ориентир проблемы" placeholder="Уточните ориентир (например: рядом с остановкой Абая)" class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" />
           </div>
         </div>
 
         <!-- Комментарий пользователя -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1.5">3. Комментарий (необязательно)</label>
-          <textarea id="userCommentInput" rows="2" placeholder="Например: с коляской здесь не проехать..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+          <textarea id="userCommentInput" rows="2" aria-label="Комментарий к проблеме доступности" placeholder="Например: с коляской здесь не проехать..." class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
         </div>
 
-        <button id="saveIssueBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition disabled:opacity-40" disabled>
+        <button id="saveIssueBtn" type="button" class="min-h-[48px] w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition disabled:opacity-40" disabled>
           Сохранить точку на карту
         </button>
       </div>
     </div>
   </div>
 
+  <!-- Модальное окно: Роль / Вход для модератора -->
+  <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <h3 id="authModalTitle" class="text-base font-extrabold text-slate-900">Роль доступа</h3>
+        </div>
+        <button id="closeAuthModalBtn" type="button" aria-label="Закрыть окно роли доступа" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Состояние: Житель (форма входа модератора) -->
+      <div id="authLoginView" class="space-y-3">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Сейчас активна роль <strong>Житель</strong>: вы можете создавать обращения, комментировать и подтверждать проблемы. Для смены статусов войдите как <strong>Модератор</strong>.
+        </p>
+        <form id="moderatorLoginForm" class="space-y-2.5">
+          <input id="modEmailInput" type="email" aria-label="Email модератора" placeholder="Email модератора" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" required />
+          <input id="modPasswordInput" type="password" aria-label="Пароль модератора" placeholder="Пароль" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500" required />
+          <div id="authErrorText" class="hidden text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></div>
+          <button id="modLoginBtn" type="submit" class="min-h-[44px] w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+            Войти как модератор
+          </button>
+        </form>
+      </div>
+
+      <!-- Состояние: Авторизован как Модератор -->
+      <div id="authModeratorView" class="hidden space-y-3">
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900 space-y-1">
+          <div class="font-bold flex items-center gap-1.5">
+            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i>
+            <span>Активна роль: Модератор</span>
+          </div>
+          <div id="modSignedEmail" class="text-[11px] text-emerald-800 font-mono break-all"></div>
+        </div>
+        <p class="text-[11px] text-slate-500">Вы можете менять статусы обращений («В работе», «Решено» и др.) с проверкой прав на уровне Supabase RLS.</p>
+        <button id="modLogoutBtn" type="button" class="min-h-[44px] w-full py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
+          Выйти (вернуться к роли Житель)
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Модальное окно: Настройки ИИ и Почты -->
-  <div id="aiSettingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="aiSettingsModal" role="dialog" aria-modal="true" aria-labelledby="aiSettingsTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Настройки ИИ и почты</h3>
-        <button id="closeAiSettingsBtn" type="button" class="p-1 rounded-xl text-slate-400 hover:text-slate-700">
+        <h3 id="aiSettingsTitle" class="text-base font-extrabold text-slate-900">Настройки ИИ и почты</h3>
+        <button id="closeAiSettingsBtn" type="button" aria-label="Закрыть окно настроек" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -435,8 +631,81 @@
     </div>
   </div>
 
+  <!-- Полноэкранный модальный оверлей выбора точки на карте -->
+  <div id="mapPickerOverlay" class="fixed inset-0 w-screen h-[100dvh] z-[120] hidden bg-slate-900 flex flex-col select-none" role="dialog" aria-modal="true" aria-label="Выбор точки на карте Алматы">
+    <!-- Верхняя панель -->
+    <div class="relative z-[450] bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+      <div class="min-w-0">
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Выберите точку на карте</h3>
+        <p class="text-[11px] text-slate-500 truncate">Двигайте карту, чтобы навести пин на нужное место</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="cancelMapPickerBtn" type="button" aria-label="Отменить выбор точки и вернуться в форму" class="min-h-[44px] px-3 sm:px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          Отмена
+        </button>
+        <button id="closeMapPickerBtn" type="button" aria-label="Закрыть карту без сохранения" class="min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Полноэкранная карта + фиксированный пин по центру -->
+    <div class="relative flex-1 w-full overflow-hidden">
+      <div id="fullscreenPickerMap" class="w-full h-full"></div>
+
+      <!-- Фиксированный пин по центру (кончик указывает точно в центр карты) -->
+      <div class="pointer-events-none absolute left-1/2 top-1/2 z-[400] -translate-x-1/2 -translate-y-full flex flex-col items-center drop-shadow-xl" aria-hidden="true">
+        <svg width="46" height="58" viewBox="0 0 46 58" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M23 2C11.4 2 2 11.4 2 23C2 38.2 23 56 23 56C23 56 44 38.2 44 23C44 11.4 34.6 2 23 2Z" fill="#0f172a" stroke="#22d3ee" stroke-width="3.5"/>
+          <circle cx="23" cy="22.5" r="8" fill="#22d3ee"/>
+          <circle cx="23" cy="22.5" r="3.5" fill="#ffffff"/>
+        </svg>
+      </div>
+      <!-- Точка-прицел под кончиком пина -->
+      <div class="pointer-events-none absolute left-1/2 top-1/2 z-[399] -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-cyan-500/40 ring-2 ring-cyan-400/70" aria-hidden="true"></div>
+
+      <!-- Плавающая нижняя панель -->
+      <div class="absolute inset-x-0 bottom-0 z-[450] p-3 sm:p-4 pointer-events-none">
+        <div class="pointer-events-auto max-w-xl mx-auto rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-2xl p-3 sm:p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Координаты под пином</div>
+              <div id="pickerCoordsText" class="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums">43.24600, 76.94500</div>
+              <div id="pickerGeoStatus" role="status" aria-live="polite" class="hidden text-[11px] font-medium mt-0.5"></div>
+            </div>
+            <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-cyan-50 text-cyan-800 text-[10px] font-bold border border-cyan-100">
+              <i data-lucide="move" class="w-3 h-3"></i>
+              Алматы
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button id="pickerGeoBtn" type="button" aria-label="Определить моё местоположение по GPS" class="min-h-[44px] sm:flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 text-xs font-bold text-cyan-900 transition disabled:opacity-60">
+              <i data-lucide="crosshair" class="w-4 h-4 text-cyan-700 shrink-0"></i>
+              <span>Моё местоположение</span>
+            </button>
+            <button id="savePickedPointBtn" type="button" aria-label="Сохранить выбранную точку" class="min-h-[48px] sm:flex-[1.4] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-lg shadow-slate-900/20 transition">
+              <i data-lucide="check" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+              <span>Сохранить точку</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = 'qala_ai_issues_v2';
+    // Конфигурация общей облачной БД Supabase.
+    // Задайте SUPABASE_URL и SUPABASE_ANON_KEY напрямую или через window.__QALA_ENV__ при деплое.
+    const QALA_DB_CONFIG = {
+      SUPABASE_URL: (window.__QALA_ENV__ && window.__QALA_ENV__.SUPABASE_URL) || 'https://xcbwpawoedjewghdgqtx.supabase.co',
+      SUPABASE_ANON_KEY: (window.__QALA_ENV__ && window.__QALA_ENV__.SUPABASE_ANON_KEY) || 'sb_publishable_0a5PJhPauUGhFvIWpuDKpg_sTPabNeY'
+    };
+    let supabaseClient = null;
+    let realtimeChannel = null;
+    let isCloudConnected = false;
+    let currentUser = null;
+    let currentUserRole = 'resident'; // 'resident' | 'moderator'
     const API_KEY_STORAGE = 'qala_ai_gemini_key';
     const WEB3FORMS_KEY_STORAGE = 'qala_ai_web3forms_key';
     const WORKER_PROXY_URL = 'https://qala-ai-proxy.mvslrogt.workers.dev';
@@ -460,7 +729,7 @@
         lon: 76.943579,
         category: 'Разбитый тротуар / яма',
         priority: 'Высокий',
-        confidence: 94,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'Передано в акимат',
         department: 'Управление городской мобильности г. Алматы',
@@ -480,7 +749,7 @@
         lon: 76.956263,
         category: 'Отсутствие пандуса',
         priority: 'Высокий',
-        confidence: 91,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'В работе',
         department: 'Open Almaty (1308)',
@@ -500,7 +769,7 @@
         lon: 76.940102,
         category: 'Неровная тактильная плитка',
         priority: 'Средний',
-        confidence: 89,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'Новая',
         department: '',
@@ -518,7 +787,7 @@
         lon: 76.945178,
         category: 'Машина на тротуаре',
         priority: 'Средний',
-        confidence: 88,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'Новая',
         department: '',
@@ -536,7 +805,7 @@
         lon: 76.928209,
         category: 'Разбитый тротуар / яма',
         priority: 'Высокий',
-        confidence: 93,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'Новая',
         department: '',
@@ -554,7 +823,7 @@
         lon: 76.960215,
         category: 'Отсутствие пандуса',
         priority: 'Низкий',
-        confidence: 86,
+        aiConfidence: null,
         aiMode: 'Vision AI',
         status: 'Решено',
         department: 'Акимат Алмалинского / Медеуского района',
@@ -568,33 +837,324 @@
       }
     ];
 
-    let issues = loadIssues();
+    let issues = JSON.parse(JSON.stringify(defaultIssues));
     let selectedId = null;
     let activeCategoryChip = 'all';
     let map = null;
     const markersById = {};
     let isPickingOnMap = false;
     let draftCoords = { lat: 43.246, lon: 76.945 };
+    let pickerMap = null;
+    let miniMap = null;
+    let miniMapMarker = null;
     let draftMarker = null;
     let draftPhotoDataUrl = '';
     let draftAiResult = null;
     let draftSampleType = null;
+    let analysisMode = 'real'; // 'real' | 'demo'
+    let userGeoCoords = null; // { lat, lon, accuracy }
+    let hasManuallyPickedPoint = false;
+    let geoDistanceRequiresConfirm = false;
 
-    function loadIssues() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(defaultIssues));
+    function normalizeAiConfidence(value) {
+      if (typeof value === 'boolean' || value === null || value === undefined || value === '') return null;
+      const num = Number(value);
+      if (!Number.isFinite(num) || num < 0 || num > 100) return null;
+      return Math.round(num);
     }
 
-    function saveIssues() {
+    function formatAiConfidence(value) {
+      const normalized = normalizeAiConfidence(value);
+      return normalized === null ? 'Не указана' : `${normalized}%`;
+    }
+
+    function isModerator() {
+      return currentUserRole === 'moderator';
+    }
+
+    function applyRoleUI() {
+      const roleBtn = document.getElementById('roleBadgeBtn');
+      const roleText = document.getElementById('roleBadgeText');
+      const statusSelect = document.getElementById('adminStatusSelect');
+      const readonlyPill = document.getElementById('residentStatusReadonly');
+      const modHint = document.getElementById('moderatorStatusHint');
+      const loginView = document.getElementById('authLoginView');
+      const modView = document.getElementById('authModeratorView');
+      const modEmail = document.getElementById('modSignedEmail');
+
+      if (isModerator()) {
+        roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition';
+        roleBtn.innerHTML = `<i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i><span id="roleBadgeText">Модератор</span>`;
+        if (statusSelect) {
+          statusSelect.classList.remove('hidden');
+          statusSelect.disabled = false;
+        }
+        if (readonlyPill) readonlyPill.classList.add('hidden');
+        if (modHint) {
+          modHint.innerHTML = `<i data-lucide="shield-check" class="w-3 h-3 text-emerald-600"></i><span class="text-emerald-700 font-semibold">Права модератора подтверждены (RLS).</span>`;
+        }
+        if (loginView) loginView.classList.add('hidden');
+        if (modView) modView.classList.remove('hidden');
+        if (modEmail) modEmail.textContent = currentUser ? (currentUser.email || '') : '';
+      } else {
+        roleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition';
+        roleBtn.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5 text-slate-500"></i><span id="roleBadgeText">Житель</span>`;
+        if (statusSelect) {
+          statusSelect.classList.add('hidden');
+          statusSelect.disabled = true;
+        }
+        if (readonlyPill) readonlyPill.classList.remove('hidden');
+        if (modHint) {
+          modHint.innerHTML = `<i data-lucide="lock" class="w-3 h-3 text-slate-400"></i><span>Смена статуса на «В работе» и «Решено» доступна только модератору.</span>`;
+        }
+        if (loginView) loginView.classList.remove('hidden');
+        if (modView) modView.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function syncUserRoleFromCloud(explicitUser) {
+      currentUser = null;
+      currentUserRole = 'resident';
+      if (!supabaseClient) {
+        applyRoleUI();
+        return;
+      }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(issues));
+        let user = explicitUser;
+        if (user === undefined) {
+          const { data: sessionData } = await supabaseClient.auth.getSession();
+          user = sessionData?.session?.user || null;
+        }
+        if (!user) {
+          applyRoleUI();
+          return;
+        }
+        currentUser = user;
+        const { data: roleRow, error } = await supabaseClient
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (error) {
+          currentUserRole = 'resident';
+          applyRoleUI();
+          throw new Error(error.message || 'Не удалось проверить таблицу user_roles');
+        }
+        if (roleRow && roleRow.role === 'moderator') {
+          currentUserRole = 'moderator';
+        }
+      } catch (e) {
+        currentUserRole = 'resident';
+        applyRoleUI();
+        throw e;
+      }
+      applyRoleUI();
+    }
+
+    function setCloudStatus(connected, label) {
+      isCloudConnected = connected;
+      const el = document.getElementById('cloudDbStatus');
+      if (!el) return;
+      if (connected) {
+        el.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+        el.textContent = label || 'Supabase · Online';
+      } else {
+        el.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-200/80';
+        el.textContent = label || 'БД: ожидание ключей';
+      }
+    }
+
+    function mapCloudIssue(row) {
+      const comments = Array.isArray(row.comments)
+        ? row.comments
+            .slice()
+            .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0))
+            .map(c => ({
+              id: c.id,
+              author: c.author || 'Житель Алматы',
+              text: c.text || '',
+              time: c.created_at
+                ? new Date(c.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                : 'Недавно'
+            }))
+        : [];
+      return {
+        id: row.id,
+        ticket: row.ticket || `ALM-${String(row.id).slice(0, 8)}`,
+        address: row.address || 'Алматы',
+        lat: Number(row.lat),
+        lon: Number(row.lon),
+        category: row.category || 'Барьер доступности',
+        priority: row.priority || 'Средний',
+        aiConfidence: normalizeAiConfidence(row.ai_confidence),
+        aiMode: row.ai_mode || 'Реальный анализ',
+        isValidIssue: row.is_valid_issue !== false,
+        imageQuality: row.image_quality || 'ok',
+        rejectionReason: row.rejection_reason || '',
+        status: row.status || 'Новая',
+        department: row.department || '',
+        date: row.created_at
+          ? new Date(row.created_at).toLocaleDateString('ru-RU')
+          : new Date().toLocaleDateString('ru-RU'),
+        votes: Number(row.votes) || 0,
+        photo: row.photo || SAMPLE_PHOTOS.pothole,
+        comment: row.comment || '',
+        comments
+      };
+    }
+
+    function initSupabaseClient() {
+      const url = (QALA_DB_CONFIG.SUPABASE_URL || '').trim();
+      const key = (QALA_DB_CONFIG.SUPABASE_ANON_KEY || '').trim();
+      if (!url || !key || !window.supabase || typeof window.supabase.createClient !== 'function') {
+        setCloudStatus(false, 'БД: ожидание ключей');
+        return null;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        setCloudStatus(true, 'Supabase · Синхронизация...');
+        return supabaseClient;
+      } catch (e) {
+        setCloudStatus(false, 'БД: ошибка инициализации');
+        return null;
+      }
+    }
+
+    async function fetchIssuesFromCloud(keepSelected) {
+      if (!supabaseClient) return false;
+      try {
+        const { data, error } = await supabaseClient
+          .from('issues')
+          .select('id, ticket, address, lat, lon, category, priority, ai_confidence, ai_mode, is_valid_issue, image_quality, rejection_reason, status, department, votes, photo, comment, created_at, comments(id, author, text, created_at)')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+
+        issues = (data || []).map(mapCloudIssue);
+        setCloudStatus(true, 'Supabase · Online');
+        renderStats();
+        renderList();
+        renderMarkers();
+
+        if (keepSelected && selectedId !== null) {
+          const exists = issues.some(i => i.id === selectedId);
+          if (exists) {
+            const currentItem = issues.find(i => i.id === selectedId);
+            document.getElementById('detailVotes').textContent = currentItem.votes;
+            document.getElementById('adminStatusSelect').value = currentItem.status;
+            const readonlyPillRt = document.getElementById('residentStatusReadonly');
+            if (readonlyPillRt) readonlyPillRt.textContent = currentItem.status;
+            document.getElementById('adminStatusHint').textContent = currentItem.department ? `Назначено: ${currentItem.department}` : 'Ещё не отправлено';
+            const sb = document.getElementById('detailStatusBadge');
+            sb.className = `shrink-0 px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${getStatusBadge(currentItem.status)}`;
+            sb.textContent = currentItem.status;
+            renderComments(currentItem);
+          } else {
+            closeDetail();
+          }
+        }
+        return true;
+      } catch (err) {
+        setCloudStatus(false, 'БД: ошибка чтения');
+        showToast('Не удалось загрузить данные из Supabase');
+        return false;
+      }
+    }
+
+    function subscribeToRealtimeUpdates() {
+      if (!supabaseClient || realtimeChannel) return;
+      try {
+        realtimeChannel = supabaseClient
+          .channel('qala-ai-public-sync')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'issues' }, () => {
+            fetchIssuesFromCloud(true);
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => {
+            fetchIssuesFromCloud(true);
+          })
+          .subscribe();
       } catch (e) {}
+    }
+
+    async function createIssueInCloud(item) {
+      if (!supabaseClient) {
+        throw new Error('Supabase не подключён. Задайте SUPABASE_URL и SUPABASE_ANON_KEY.');
+      }
+      const payload = {
+        ticket: item.ticket,
+        address: item.address,
+        lat: item.lat,
+        lon: item.lon,
+        category: item.category,
+        priority: item.priority,
+        ai_confidence: normalizeAiConfidence(item.aiConfidence),
+        ai_mode: item.aiMode,
+        is_valid_issue: true,
+        image_quality: 'ok',
+        rejection_reason: '',
+        status: item.status,
+        department: item.department || '',
+        votes: 1,
+        photo: item.photo,
+        comment: item.comment
+      };
+      const { data, error } = await supabaseClient
+        .from('issues')
+        .insert([payload])
+        .select('id, ticket, address, lat, lon, category, priority, ai_confidence, ai_mode, is_valid_issue, image_quality, rejection_reason, status, department, votes, photo, comment, created_at')
+        .single();
+      if (error) throw error;
+      return mapCloudIssue({ ...data, comments: [] });
+    }
+
+    async function upvoteIssueInCloud(issueId) {
+      if (!supabaseClient) {
+        throw new Error('Supabase не подключён. Задайте SUPABASE_URL и SUPABASE_ANON_KEY.');
+      }
+      const { data, error } = await supabaseClient.rpc('increment_issue_votes', { issue_id_param: issueId });
+      if (!error && typeof data === 'number') return data;
+
+      // Fallback на обычный update, если SQL-функция increment_issue_votes ещё не создана
+      const current = issues.find(i => i.id === issueId);
+      const nextVotes = (current ? Number(current.votes) || 0 : 0) + 1;
+      const { error: updErr } = await supabaseClient
+        .from('issues')
+        .update({ votes: nextVotes })
+        .eq('id', issueId);
+      if (updErr) throw updErr;
+      return nextVotes;
+    }
+
+    async function addCommentInCloud(issueId, author, text) {
+      if (!supabaseClient) {
+        throw new Error('Supabase не подключён. Задайте SUPABASE_URL и SUPABASE_ANON_KEY.');
+      }
+      const { data, error } = await supabaseClient
+        .from('comments')
+        .insert([{ issue_id: issueId, author, text }])
+        .select('id, author, text, created_at')
+        .single();
+      if (error) throw error;
+      return {
+        id: data.id,
+        author: data.author,
+        text: data.text,
+        time: new Date(data.created_at).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      };
+    }
+
+    async function updateIssueInCloud(issueId, patch) {
+      if (!supabaseClient) {
+        throw new Error('Supabase не подключён. Задайте SUPABASE_URL и SUPABASE_ANON_KEY.');
+      }
+      if (!isModerator()) {
+        throw new Error('Недостаточно прав: менять статус и ведомство может только модератор.');
+      }
+      const { error } = await supabaseClient
+        .from('issues')
+        .update(patch)
+        .eq('id', issueId);
+      if (error) throw error;
     }
 
     function showToast(msg) {
@@ -692,7 +1252,7 @@
       container.innerHTML = '';
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">По вашему фильтру точки не найдены</div>`;
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-600">По вашему фильтру точки не найдены</div>`;
         return;
       }
 
@@ -701,7 +1261,9 @@
         const sBadge = getStatusBadge(item.status);
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = `w-full text-left p-3 rounded-2xl border border-slate-200/80 border-l-4 ${pMeta.bar} bg-white hover:bg-slate-50/80 hover:shadow-md hover:-translate-y-0.5 transition-all flex gap-3 items-start group`;
+        btn.setAttribute('aria-label', `${item.category}, приоритет ${item.priority}, адрес ${item.address}, статус ${item.status}, подтверждений: ${item.votes}`);
+        btn.setAttribute('aria-pressed', selectedId === item.id ? 'true' : 'false');
+        btn.className = `w-full min-h-[76px] text-left p-3 rounded-2xl border border-slate-200/90 border-l-4 ${pMeta.bar} bg-white hover:bg-slate-50/80 hover:shadow-md hover:-translate-y-0.5 transition-all flex gap-3 items-start group`;
         btn.innerHTML = `
           <div class="w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-slate-200 bg-slate-100">
             <img src="${item.photo}" alt="${item.category}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
@@ -731,7 +1293,7 @@
       const bodyLines = [
         `Ведомство: ${dept}`,
         `Тикет: ${item.ticket}`,
-        `Проблема (ИИ): ${item.category} (уверенность ${item.confidence}%)`,
+        `Проблема (ИИ): ${item.category} (оценка уверенности ИИ: ${formatAiConfidence(item.aiConfidence)})`,
         `Приоритет: ${item.priority}`,
         `Адрес: ${item.address}`,
         `Координаты: ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)}`,
@@ -764,7 +1326,15 @@
       document.getElementById('detailTicketBadge').textContent = item.ticket;
       document.getElementById('detailPriorityBadge').className = `px-2.5 py-1 text-[11px] font-bold rounded-full shadow-md ${pMeta.solid}`;
       document.getElementById('detailPriorityBadge').textContent = `${item.priority} приоритет`;
-      document.getElementById('detailAiBadge').textContent = `ИИ: ${item.confidence}%`;
+      const detailAiBadge = document.getElementById('detailAiBadge');
+      const confidenceLabel = formatAiConfidence(item.aiConfidence);
+      if (item.aiMode === 'Демо-данные, не реальный анализ') {
+        detailAiBadge.className = 'px-2.5 py-1 text-[11px] font-bold rounded-full bg-amber-500/95 text-white backdrop-blur-sm';
+        detailAiBadge.textContent = `Демо · Оценка уверенности ИИ: ${confidenceLabel}`;
+      } else {
+        detailAiBadge.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-full bg-slate-900/85 text-cyan-300 backdrop-blur-sm';
+        detailAiBadge.textContent = `Оценка уверенности ИИ: ${confidenceLabel}`;
+      }
       document.getElementById('detailCategory').textContent = item.category;
 
       const sb = document.getElementById('detailStatusBadge');
@@ -777,7 +1347,10 @@
       document.getElementById('detailDate').textContent = item.date;
 
       document.getElementById('adminStatusSelect').value = item.status;
+      const readonlyPillOpen = document.getElementById('residentStatusReadonly');
+      if (readonlyPillOpen) readonlyPillOpen.textContent = item.status;
       document.getElementById('adminStatusHint').textContent = item.department ? `Назначено: ${item.department}` : 'Ещё не отправлено';
+      applyRoleUI();
       refreshMailtoLink(item);
 
       renderComments(item);
@@ -796,7 +1369,7 @@
       const list = document.getElementById('commentsList');
       list.innerHTML = '';
       if (!item.comments || item.comments.length === 0) {
-        list.innerHTML = `<div class="text-[11px] text-slate-400 italic">Комментариев пока нет. Будьте первым!</div>`;
+        list.innerHTML = `<div class="text-[11px] text-slate-600 italic">Комментариев пока нет. Будьте первым!</div>`;
         return;
       }
       item.comments.forEach(c => {
@@ -847,15 +1420,435 @@
           }).addTo(map);
         }
 
+        hasManuallyPickedPoint = true;
+        document.getElementById('confirmManualLocationCheckbox').checked = false;
         document.getElementById('selectedPlaceLabel').textContent = `Точка выбрана на карте (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
         document.getElementById('addModal').classList.remove('hidden');
-        updateSaveBtnState();
+        updateDistanceWarning();
       });
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function formatDistance(meters) {
+      if (meters >= 1000) {
+        return `${(meters / 1000).toFixed(2).replace('.', ',')} км`;
+      }
+      return `${meters} м`;
+    }
+
+    function setGeoStatus(state, message) {
+      const el = document.getElementById('geoStatusBadge');
+      if (!el) return;
+      const styles = {
+        idle: 'text-slate-500',
+        loading: 'text-cyan-700 font-semibold',
+        success: 'text-emerald-700 font-semibold',
+        denied: 'text-rose-700 font-semibold',
+        unavailable: 'text-amber-800 font-semibold'
+      };
+      const icons = {
+        idle: 'navigation',
+        loading: 'loader-2',
+        success: 'check-circle-2',
+        denied: 'map-pin-off',
+        unavailable: 'alert-circle'
+      };
+      const spinClass = state === 'loading' ? ' animate-spin' : '';
+      el.className = `inline-flex items-center gap-1.5 text-[11px] ${styles[state] || styles.idle}`;
+      el.innerHTML = `<i data-lucide="${icons[state] || 'navigation'}" class="w-3 h-3 shrink-0${spinClass}"></i><span>${message}</span>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateDistanceWarning() {
+      const warnBox = document.getElementById('geoDistanceWarning');
+      const warnText = document.getElementById('geoDistanceText');
+      const confirmCb = document.getElementById('confirmManualLocationCheckbox');
+      const thresholdEl = document.getElementById('geoThresholdSelect');
+      if (!warnBox || !warnText || !confirmCb || !thresholdEl) return;
+
+      const threshold = Number(thresholdEl.value) || 300;
+      if (!userGeoCoords) {
+        geoDistanceRequiresConfirm = false;
+        warnBox.classList.add('hidden');
+        confirmCb.checked = false;
+        updateSaveBtnState();
+        return;
+      }
+
+      const dist = haversineMeters(userGeoCoords.lat, userGeoCoords.lon, draftCoords.lat, draftCoords.lon);
+      if (dist > threshold) {
+        geoDistanceRequiresConfirm = true;
+        warnText.textContent = `Расстояние между выбранной точкой и вашим GPS: ${formatDistance(dist)} (превышает порог ${threshold} м). Проверьте точку на карте или подтвердите ручной выбор.`;
+        warnBox.classList.remove('hidden');
+      } else {
+        geoDistanceRequiresConfirm = false;
+        confirmCb.checked = false;
+        warnBox.classList.add('hidden');
+      }
+      updateSaveBtnState();
+    }
+
+    function requestUserGeolocation() {
+      if (!navigator.geolocation) {
+        setGeoStatus('unavailable', 'Геолокация недоступна в этом браузере. Выберите точку вручную.');
+        return;
+      }
+
+      const btn = document.getElementById('detectLocationBtn');
+      btn.disabled = true;
+      setGeoStatus('loading', 'Запрос разрешения и определение координат...');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const accuracy = Math.round(pos.coords.accuracy || 0);
+          userGeoCoords = { lat, lon, accuracy };
+
+          setGeoStatus('success', `GPS определён (±${accuracy} м)`);
+          btn.disabled = false;
+
+          if (!hasManuallyPickedPoint) {
+            draftCoords = { lat, lon };
+            document.getElementById('selectedPlaceLabel').textContent = `Ваше местоположение (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
+            const pickText = document.getElementById('pickOnMapBtnText');
+            if (pickText) pickText.textContent = 'Изменить местоположение';
+            updateMiniMapPreview(lat, lon);
+            if (map) {
+              if (draftMarker) {
+                draftMarker.setLatLng([lat, lon]);
+              } else {
+                draftMarker = L.circleMarker([lat, lon], {
+                  radius: 10,
+                  fillColor: '#0f172a',
+                  color: '#22d3ee',
+                  weight: 3,
+                  fillOpacity: 0.9
+                }).addTo(map);
+              }
+              map.setView([lat, lon], Math.max(map.getZoom(), 15));
+            }
+          }
+          document.getElementById('confirmManualLocationCheckbox').checked = false;
+          updateDistanceWarning();
+        },
+        (err) => {
+          btn.disabled = false;
+          if (err && err.code === 1) {
+            setGeoStatus('denied', 'Доступ к геолокации отклонён. Укажите точку на карте вручную.');
+          } else if (err && err.code === 3) {
+            setGeoStatus('unavailable', 'Время ожидания геолокации истекло. Попробуйте ещё раз или выберите вручную.');
+          } else {
+            setGeoStatus('unavailable', 'Не удалось определить местоположение. Укажите точку на карте вручную.');
+          }
+          updateDistanceWarning();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      );
+    }
+
+    function updateMiniMapPreview(lat, lon) {
+      const wrap = document.getElementById('miniMapPreviewWrap');
+      const coordsPill = document.getElementById('miniMapCoordsPill');
+      if (!wrap) return;
+      wrap.classList.remove('hidden');
+      if (coordsPill) {
+        coordsPill.textContent = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      }
+      setTimeout(() => {
+        if (!miniMap) {
+          miniMap = L.map('miniMapPreview', {
+            zoomControl: false,
+            attributionControl: false,
+            dragging: false,
+            scrollWheelZoom: false,
+            doubleClickZoom: false,
+            boxZoom: false,
+            keyboard: false,
+            touchZoom: false
+          }).setView([lat, lon], 15);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18
+          }).addTo(miniMap);
+        } else {
+          miniMap.setView([lat, lon], 15);
+        }
+        if (miniMapMarker) {
+          miniMapMarker.setLatLng([lat, lon]);
+        } else {
+          miniMapMarker = L.circleMarker([lat, lon], {
+            radius: 9,
+            fillColor: '#0f172a',
+            color: '#22d3ee',
+            weight: 3,
+            fillOpacity: 0.95
+          }).addTo(miniMap);
+        }
+        miniMap.invalidateSize();
+      }, 60);
+    }
+
+    function setPickerGeoStatus(message, isError = false) {
+      const el = document.getElementById('pickerGeoStatus');
+      if (!el) return;
+      if (!message) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      el.className = `text-[11px] font-semibold mt-0.5 ${isError ? 'text-rose-700' : 'text-emerald-700'}`;
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function updatePickerCoordsLabel() {
+      const el = document.getElementById('pickerCoordsText');
+      if (!el || !pickerMap) return;
+      const center = pickerMap.getCenter();
+      el.textContent = `${center.lat.toFixed(5)}, ${center.lng.toFixed(5)}`;
+    }
+
+    function openMapPickerOverlay() {
+      const overlay = document.getElementById('mapPickerOverlay');
+      if (!overlay) return;
+      document.getElementById('addModal').classList.add('hidden');
+      overlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      setPickerGeoStatus('');
+
+      const startLat = draftCoords.lat;
+      const startLon = draftCoords.lon;
+      const startZoom = hasManuallyPickedPoint || userGeoCoords ? 16 : 14;
+
+      if (!pickerMap) {
+        pickerMap = L.map('fullscreenPickerMap', {
+          zoomControl: true
+        }).setView([startLat, startLon], startZoom);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 18
+        }).addTo(pickerMap);
+        pickerMap.on('move', updatePickerCoordsLabel);
+        pickerMap.on('moveend', updatePickerCoordsLabel);
+      } else {
+        pickerMap.setView([startLat, startLon], startZoom);
+      }
+
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => {
+        if (pickerMap) {
+          pickerMap.invalidateSize();
+          pickerMap.setView([startLat, startLon], startZoom);
+          updatePickerCoordsLabel();
+        }
+      }, 60);
+    }
+
+    function closeMapPickerOverlay(savePoint) {
+      const overlay = document.getElementById('mapPickerOverlay');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+
+      if (savePoint && pickerMap) {
+        const center = pickerMap.getCenter();
+        const lat = center.lat;
+        const lng = center.lng;
+        draftCoords = { lat, lon: lng };
+        hasManuallyPickedPoint = true;
+
+        if (map) {
+          if (draftMarker) {
+            draftMarker.setLatLng([lat, lng]);
+          } else {
+            draftMarker = L.circleMarker([lat, lng], {
+              radius: 10,
+              fillColor: '#0f172a',
+              color: '#22d3ee',
+              weight: 3,
+              fillOpacity: 0.9
+            }).addTo(map);
+          }
+          map.setView([lat, lng], Math.max(map.getZoom(), 15));
+        }
+
+        document.getElementById('confirmManualLocationCheckbox').checked = false;
+        document.getElementById('selectedPlaceLabel').textContent = `Точка выбрана: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        const pickText = document.getElementById('pickOnMapBtnText');
+        if (pickText) pickText.textContent = 'Изменить местоположение';
+        updateMiniMapPreview(lat, lng);
+        updateDistanceWarning();
+      }
+
+      overlay.classList.add('hidden');
+      document.body.style.overflow = '';
+      document.getElementById('addModal').classList.remove('hidden');
+      if (savePoint) {
+        updateMiniMapPreview(draftCoords.lat, draftCoords.lon);
+      }
+    }
+
+    function requestPickerGeolocation() {
+      if (!navigator.geolocation) {
+        setPickerGeoStatus('Геолокация недоступна в этом браузере.', true);
+        setGeoStatus('unavailable', 'Геолокация недоступна в этом браузере. Выберите точку вручную.');
+        return;
+      }
+      const btn = document.getElementById('pickerGeoBtn');
+      if (btn) btn.disabled = true;
+      setPickerGeoStatus('Определяем координаты...', false);
+      setGeoStatus('loading', 'Запрос разрешения и определение координат...');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const accuracy = Math.round(pos.coords.accuracy || 0);
+          userGeoCoords = { lat, lon, accuracy };
+          if (btn) btn.disabled = false;
+          setPickerGeoStatus(`GPS определён (±${accuracy} м)`, false);
+          setGeoStatus('success', `GPS определён (±${accuracy} м)`);
+          if (pickerMap) {
+            pickerMap.setView([lat, lon], 16, { animate: true });
+            updatePickerCoordsLabel();
+          }
+        },
+        (err) => {
+          if (btn) btn.disabled = false;
+          if (err && err.code === 1) {
+            setPickerGeoStatus('Доступ к геолокации отклонён. Подвиньте карту вручную.', true);
+            setGeoStatus('denied', 'Доступ к геолокации отклонён. Укажите точку на карте вручную.');
+          } else if (err && err.code === 3) {
+            setPickerGeoStatus('Время ожидания истекло. Попробуйте ещё раз.', true);
+            setGeoStatus('unavailable', 'Время ожидания геолокации истекло. Попробуйте ещё раз или выберите вручную.');
+          } else {
+            setPickerGeoStatus('Не удалось определить GPS. Подвиньте карту вручную.', true);
+            setGeoStatus('unavailable', 'Не удалось определить местоположение. Укажите точку на карте вручную.');
+          }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+      );
     }
 
     function updateSaveBtnState() {
       const btn = document.getElementById('saveIssueBtn');
-      btn.disabled = !(draftPhotoDataUrl && draftAiResult);
+      const manualConfirmed = !geoDistanceRequiresConfirm || Boolean(document.getElementById('confirmManualLocationCheckbox')?.checked);
+      const canSave = Boolean(
+        draftPhotoDataUrl &&
+        draftAiResult &&
+        !draftAiResult.isError &&
+        draftAiResult.isValidIssue === true &&
+        draftAiResult.imageQuality === 'ok' &&
+        manualConfirmed
+      );
+      btn.disabled = !canSave;
+    }
+
+    function clearAiFeedback() {
+      draftAiResult = null;
+      document.getElementById('aiResultBox').classList.add('hidden');
+      document.getElementById('aiRejectBox').classList.add('hidden');
+      document.getElementById('aiErrorBox').classList.add('hidden');
+      document.getElementById('aiRejectBox').classList.add('hidden');
+      updateSaveBtnState();
+    }
+
+    function getQualityLabel(quality) {
+      if (quality === 'blurry') return 'Размытое / некачественное фото';
+      if (quality === 'irrelevant') return 'Не относится к городской среде';
+      if (quality === 'intact_infrastructure') return 'Исправная инфраструктура';
+      return 'Фото не прошло проверку';
+    }
+
+    function getDefaultRejectionReason(quality) {
+      if (quality === 'blurry') return 'Снимок слишком размытый, тёмный или обрезанный — невозможно достоверно оценить проблему. Загрузите более чёткое фото.';
+      if (quality === 'irrelevant') return 'На фото не обнаружена городская улица, тротуар, переход или элемент инфраструктуры. Загрузите снимок реального препятствия.';
+      if (quality === 'intact_infrastructure') return 'На снимке не выявлено препятствие или дефект — инфраструктура выглядит исправной и доступной.';
+      return 'Фото не подтверждает наличие городской проблемы или барьера доступности.';
+    }
+
+    function showAiRejection(res) {
+      // Строго запрещаем публикацию и запись в состояние
+      draftAiResult = null;
+      document.getElementById('aiResultBox').classList.add('hidden');
+      document.getElementById('aiErrorBox').classList.add('hidden');
+
+      const quality = ['blurry', 'irrelevant', 'intact_infrastructure'].includes(res.imageQuality)
+        ? res.imageQuality
+        : 'irrelevant';
+      document.getElementById('aiRejectBadge').textContent = getQualityLabel(quality);
+      document.getElementById('aiRejectConfidenceText').textContent = `Оценка уверенности ИИ: ${formatAiConfidence(res.aiConfidence)}`;
+      document.getElementById('aiRejectTitle').textContent = res.title || 'Фото отклонено проверкой ИИ';
+      document.getElementById('aiRejectText').textContent = (res.rejectionReason && res.rejectionReason.trim())
+        ? res.rejectionReason.trim()
+        : getDefaultRejectionReason(quality);
+      document.getElementById('aiRejectBox').classList.remove('hidden');
+
+      updateSaveBtnState();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetRunAiButton() {
+      const btn = document.getElementById('runAiBtn');
+      btn.disabled = false;
+      if (analysisMode === 'demo') {
+        btn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 disabled:opacity-50';
+        btn.innerHTML = `<i data-lucide="flask-conical" class="w-4 h-4"></i><span>Показать демо-анализ</span>`;
+      } else {
+        btn.className = 'w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white text-xs sm:text-sm font-bold transition shadow-md shadow-cyan-600/20 flex items-center justify-center gap-2 disabled:opacity-50';
+        btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Определить проблему с помощью ИИ</span>`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setAnalysisMode(mode) {
+      analysisMode = mode === 'demo' ? 'demo' : 'real';
+      const realBtn = document.getElementById('modeRealBtn');
+      const demoBtn = document.getElementById('modeDemoBtn');
+      const demoBanner = document.getElementById('demoModeBanner');
+
+      if (analysisMode === 'demo') {
+        realBtn.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        demoBtn.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-white text-amber-800 shadow-xs ring-1 ring-amber-300 transition flex items-center justify-center gap-1.5';
+        demoBanner.classList.remove('hidden');
+      } else {
+        realBtn.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition flex items-center justify-center gap-1.5';
+        demoBtn.className = 'min-h-[44px] py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1.5';
+        demoBanner.classList.add('hidden');
+      }
+
+      clearAiFeedback();
+      resetRunAiButton();
+    }
+
+    function formatGeminiApiError(status, apiMessage) {
+      if (status === 401 || status === 403) {
+        return `Сервер отклонил ключ Gemini API (HTTP ${status}). Проверьте секрет GEMINI_API_KEY в настройках серверного прокси. ${apiMessage ? `Детали: ${apiMessage}` : ''}`.trim();
+      }
+      if (status === 429) {
+        return `Превышен лимит запросов к Gemini API (HTTP 429). Подождите немного и нажмите «Повторить».`;
+      }
+      if (status === 503 || status === 502 || status === 504) {
+        return `Сервер Gemini API временно перегружен или недоступен (HTTP ${status}). Попробуйте повторить запрос через несколько секунд.`;
+      }
+      return `Не удалось выполнить анализ через Gemini API (HTTP ${status}). ${apiMessage || 'Попробуйте повторить запрос.'}`.trim();
+    }
+
+    function showAiError(title, message) {
+      draftAiResult = null;
+      document.getElementById('aiResultBox').classList.add('hidden');
+      document.getElementById('aiErrorTitle').textContent = title;
+      document.getElementById('aiErrorText').textContent = message;
+      document.getElementById('aiErrorBox').classList.remove('hidden');
+      updateSaveBtnState();
+      if (window.lucide) lucide.createIcons();
     }
 
     async function callGeminiWithRetry(url, payloadBody) {
@@ -881,130 +1874,217 @@
         return;
       }
 
+      clearAiFeedback();
       const btn = document.getElementById('runAiBtn');
       btn.disabled = true;
-      btn.innerHTML = `<span class="animate-pulse">ИИ анализирует изображение...</span>`;
 
-      if (WORKER_PROXY_URL && draftPhotoDataUrl.startsWith('data:image')) {
-        const base64Data = draftPhotoDataUrl.split(',')[1];
-        const mimeType = draftPhotoDataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
-        const promptText = [
-          'Ты эксперт по безбарьерной городской среде (QALA AI, Алматы). Внимательно изучи фото.',
-          'Выбери ОДНУ самую точную категорию строго из списка:',
-          '- "Разбитый тротуар / яма"',
-          '- "Отсутствие пандуса"',
-          '- "Неровная тактильная плитка"',
-          '- "Машина на тротуаре"',
-          '- "Нет безопасного перехода"',
-          '- "Другой барьер доступности"',
-          '- "Нарушений не найдено"',
-          'Оцени приоритет: "Высокий" (проезд на коляске невозможен или опасно), "Средний" (проезд затруднён), "Низкий" (незначительный дефект или нарушений нет).',
-          'Ответь СТРОГО валидным JSON без markdown: {"category":"...","priority":"Высокий|Средний|Низкий","confidence":число_70_99,"description":"1-2 конкретных предложения, что именно видно на снимке"}.'
-        ].join(' ');
-
-        const payloadBody = JSON.stringify({
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: promptText },
-              { inline_data: { mime_type: mimeType, data: base64Data } }
-            ]
-          }]
-        });
-
-        try {
-          const resp = await callGeminiWithRetry(WORKER_PROXY_URL, payloadBody);
-          if (resp.ok) {
-            const data = await resp.json();
-            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              showAiResult({
-                category: parsed.category || 'Другой барьер доступности',
-                priority: ['Высокий', 'Средний', 'Низкий'].includes(parsed.priority) ? parsed.priority : 'Средний',
-                confidence: Number(parsed.confidence) || 92,
-                description: (parsed.description || 'ИИ проанализировал изображение.') + ' [Gemini Vision]'
-              });
-              btn.disabled = false;
-              btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-              if (window.lucide) lucide.createIcons();
-              return;
-            }
-          } else {
-            const errData = await resp.json().catch(() => ({}));
-            if (!draftSampleType) {
-              showAiResult({
-                category: 'Ошибка ИИ-прокси',
-                priority: 'Средний',
-                confidence: 0,
-                description: `HTTP ${resp.status}: ${errData?.error?.message || resp.statusText}`
-              });
-              btn.disabled = false;
-              btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-              if (window.lucide) lucide.createIcons();
-              return;
-            }
-          }
-        } catch (err) {
-          if (!draftSampleType) {
-            showAiResult({
-              category: 'Ошибка сети',
+      // Явный демо-режим — ТОЛЬКО когда пользователь сам переключил режим
+      if (analysisMode === 'demo') {
+        btn.innerHTML = `<span class="animate-pulse">Загрузка демо-данных...</span>`;
+        setTimeout(() => {
+          const presets = {
+            pothole: {
+              category: 'Разбитый тротуар / яма',
+              priority: 'Высокий',
+              aiConfidence: null,
+              description: 'Обнаружено разрушение асфальтового покрытия и выбоина на пешеходном пути.',
+              isDemo: true,
+              isValidIssue: true,
+              rejectionReason: '',
+              imageQuality: 'ok'
+            },
+            curb: {
+              category: 'Отсутствие пандуса',
+              priority: 'Высокий',
+              aiConfidence: null,
+              description: 'Выявлен высокий бордюр на пешеходном переходе без понижения.',
+              isDemo: true,
+              isValidIssue: true,
+              rejectionReason: '',
+              imageQuality: 'ok'
+            },
+            car: {
+              category: 'Машина на тротуаре',
               priority: 'Средний',
-              confidence: 0,
-              description: err?.message || 'Не удалось связаться с сервером ИИ'
-            });
-            btn.disabled = false;
-            btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-            if (window.lucide) lucide.createIcons();
-            return;
-          }
-        }
+              aiConfidence: null,
+              description: 'Зафиксирован автомобиль, перекрывающий пешеходную зону и тактильную плитку.',
+              isDemo: true,
+              isValidIssue: true,
+              rejectionReason: '',
+              imageQuality: 'ok'
+            }
+          };
+
+          const result = (draftSampleType && presets[draftSampleType])
+            ? presets[draftSampleType]
+            : {
+                category: 'Другой барьер доступности',
+                priority: 'Средний',
+                aiConfidence: null,
+                description: 'Пример ответа для демонстрации интерфейса. Для проверки вашего фото переключитесь в «Реальный анализ».',
+                isDemo: true,
+                isValidIssue: true,
+                rejectionReason: '',
+                imageQuality: 'ok'
+              };
+
+          showAiResult(result);
+          resetRunAiButton();
+        }, 350);
+        return;
       }
 
-      setTimeout(() => {
-        const presets = {
-          pothole: {
-            category: 'Разбитый тротуар / яма',
-            priority: 'Высокий',
-            confidence: 94,
-            description: 'Обнаружено разрушение асфальтового покрытия и выбоина на пешеходном пути. [Демо-режим]'
-          },
-          curb: {
-            category: 'Отсутствие пандуса',
-            priority: 'Высокий',
-            confidence: 91,
-            description: 'Выявлен высокий бордюр на пешеходном переходе без понижения. [Демо-режим]'
-          },
-          car: {
-            category: 'Машина на тротуаре',
-            priority: 'Средний',
-            confidence: 89,
-            description: 'Зафиксирован автомобиль, перекрывающий пешеходную зону и тактильную плитку. [Демо-режим]'
-          }
-        };
+      // Реальный анализ через серверный эндпоинт/прокси (БЕЗ скрытого фолбэка)
+      btn.innerHTML = `<span class="animate-pulse">ИИ анализирует изображение...</span>`;
 
-        const result = draftSampleType && presets[draftSampleType]
-          ? presets[draftSampleType]
-          : {
-              category: 'Требуется ключ Gemini API',
-              priority: 'Средний',
-              confidence: 75,
-              description: 'Включён демо-режим. Вставьте Gemini API Key в «Настройки (ИИ и почта)».'
-            };
+      if (!WORKER_PROXY_URL) {
+        showAiError('Серверный прокси не настроен', 'Не задан адрес серверного эндпоинта для вызова Gemini API. Настройте WORKER_PROXY_URL или переключитесь в «Демо-режим».');
+        resetRunAiButton();
+        return;
+      }
 
-        showAiResult(result);
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="sparkles" class="w-4 h-4"></i><span>Повторить ИИ-анализ</span>`;
-        if (window.lucide) lucide.createIcons();
-      }, 500);
+      if (!draftPhotoDataUrl.startsWith('data:image')) {
+        showAiError('Неподдерживаемый формат фото', 'Изображение не удалось подготовить для отправки в Gemini API. Загрузите файл JPG или PNG.');
+        resetRunAiButton();
+        return;
+      }
+
+      const base64Data = draftPhotoDataUrl.split(',')[1];
+      const mimeType = draftPhotoDataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
+      const promptText = [
+        'Ты строгий аудитор безбарьерной среды (QALA AI, Алматы). Не делай вывод "Нарушений не найдено" только потому, что на фото есть красивый пандус и поручни.',
+        'ОБЯЗАТЕЛЬНО мысленно проведи инвалидную коляску по всему маршруту на фото и заполни поле "routeCheck" ПЕРЕД выбором категории:',
+        '1. ВХОД СНИЗУ / СБОКУ: можно ли заехать на пандус с тротуара? Нет ли перед входом ступеньки, высокого бордюра, столба, газона, забора или перил, перекрывающих доступ?',
+        '2. ПОДЪЁМ И ПОЛОТНО: проверь уклон (крутой/почти как лестница — нарушение), ширину, наличие швеллеров/рельсов, скользкую гладкую плитку или металл без противоскольжения.',
+        '3. ВЕРХНЯЯ ПЛОЩАДКА И ВЫХОД: куда ведёт пандус наверху? Нет ли тупика, кирпичной/глухой стены, перегородки, перил поперёк прохода, узкого поворота, обрыва без ограждения или ступеньки, из-за которой невозможно проехать дальше?',
+        '4. ОКРУЖАЮЩИЕ ПРЕПЯТСТВИЯ: не перекрывают ли проезд трубы, столбы, опоры перил, автомобили, ямы или сломанная плитка?',
+        'Если ХОТЯ БЫ на одном этапе (вход, подъём, площадка, выход) путь заблокирован, прерван или опасен — это НЕ "Нарушений не найдено"!',
+        'Выбери ОДНУ самую точную категорию строго из списка:',
+        '- "Небезопасный / крутой пандус" (пандус есть, но к нему нет доступа, он перекрыт перилами/столбом/ступенькой, упирается в стену/тупик, слишком крутой, узкий, скользкий или с опасным перепадом)',
+        '- "Отсутствие пандуса" (лестница/вход/высокий бордюр есть, а пандуса или съезда НЕТ вообще)',
+        '- "Разбитый тротуар / яма"',
+        '- "Неровная тактильная плитка"',
+        '- "Машина на тротуаре"',
+        '- "Нет безопасного перехода"',
+        '- "Другой барьер доступности"',
+        '- "Нарушений не найдено" (только если по фото реально подтверждён свободный и безопасный въезд, нормальный уклон, непрерывные поручни И свободный проезд/выход дальше)',
+        'Правила приоритета:',
+        '- "Высокий": проезд на коляске невозможен или опасен (нет доступа к пандусу, тупик/стена/перила поперёк, очень крутой уклон, отсутствие пандуса, высокий перепад/ступенька, глубокая яма).',
+        '- "Средний": проезд возможен, но заметно затруднён (гладкая скользкая плитка, нет второго поручня, неровная тактильная плитка, частичное препятствие).',
+        '- "Низкий": незначительный дефект или нарушений не найдено.',
+        'Оценка уверенности (aiConfidence): целое число 0-100 только если уверен; если часть входа или выхода обрезана кадром и мешает точной оценке — верни null.',
+        'В description кратко (1-2 конкретных предложения на русском) укажи именно ту преграду или дефект, который виден на фото.',
+        'ПЕРЕД созданием обращения ОБЯЗАТЕЛЬНО проверь пригодность снимка:',
+        '- imageQuality: "ok" (чёткое фото реального городского препятствия/дефекта), "blurry" (сильно размытое, тёмное, смазанное или обрезанное фото, по которому нельзя понять проблему), "irrelevant" (не относится к городской инфраструктуре: селфи, еда, скриншот, помещение, животные, мем и т.п.), "intact_infrastructure" (исправная и доступная городская инфраструктура без реальных барьеров).',
+        '- isValidIssue: true ТОЛЬКО если imageQuality === "ok" И на фото действительно есть проблема/препятствие инфраструктуры (category !== "Нарушений не найдено"). Во всех остальных случаях строго false.',
+        '- rejectionReason: пустая строка "" если isValidIssue === true; иначе понятная причина отклонения на русском языке (1-2 предложения).',
+        'Ответь СТРОГО валидным JSON без markdown (в указанном порядке ключей):',
+        '{"routeCheck":"краткая проверка входа, полотна, уклона и выхода","imageQuality":"ok|blurry|irrelevant|intact_infrastructure","isValidIssue":true|false,"rejectionReason":"...","category":"...","priority":"Высокий|Средний|Низкий","aiConfidence":число_0_100_или_null,"description":"..."}'
+      ].join('\n');
+
+      const payloadBody = JSON.stringify({
+        contents: [{
+          role: 'user',
+          parts: [
+            { text: promptText },
+            { inline_data: { mime_type: mimeType, data: base64Data } }
+          ]
+        }],
+        generationConfig: {
+          temperature: 0.1,
+          responseMimeType: 'application/json'
+        }
+      });
+
+      try {
+        const resp = await callGeminiWithRetry(WORKER_PROXY_URL, payloadBody);
+        if (!resp.ok) {
+          const errData = await resp.json().catch(() => ({}));
+          const apiMsg = errData?.error?.message || resp.statusText || '';
+          showAiError('Ошибка анализа Gemini API', formatGeminiApiError(resp.status, apiMsg));
+          resetRunAiButton();
+          return;
+        }
+
+        const data = await resp.json().catch(() => null);
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) {
+          showAiError('Не удалось разобрать ответ ИИ', 'Gemini API вернул ответ в неожиданном формате. Нажмите «Повторить» для нового запроса.');
+          resetRunAiButton();
+          return;
+        }
+
+        let parsed = null;
+        try {
+          parsed = JSON.parse(jsonMatch[0]);
+        } catch (parseErr) {
+          parsed = null;
+        }
+        if (!parsed || typeof parsed !== 'object' || !parsed.category) {
+          showAiError('Некорректный JSON от ИИ', 'Сервер вернул неполные данные об анализе изображения. Нажмите «Повторить».');
+          resetRunAiButton();
+          return;
+        }
+
+        const validQualities = ['ok', 'blurry', 'irrelevant', 'intact_infrastructure'];
+        const imageQuality = validQualities.includes(parsed.imageQuality)
+          ? parsed.imageQuality
+          : (parsed.category === 'Нарушений не найдено' ? 'intact_infrastructure' : 'irrelevant');
+        const aiConfidence = normalizeAiConfidence(parsed.aiConfidence !== undefined ? parsed.aiConfidence : parsed.confidence);
+        const isValidIssue = parsed.isValidIssue === true && imageQuality === 'ok' && parsed.category !== 'Нарушений не найдено';
+
+        if (!isValidIssue) {
+          showAiRejection({
+            imageQuality,
+            aiConfidence,
+            rejectionReason: typeof parsed.rejectionReason === 'string' && parsed.rejectionReason.trim()
+              ? parsed.rejectionReason.trim()
+              : (parsed.description || getDefaultRejectionReason(imageQuality))
+          });
+          resetRunAiButton();
+          return;
+        }
+
+        showAiResult({
+          category: parsed.category,
+          priority: ['Высокий', 'Средний', 'Низкий'].includes(parsed.priority) ? parsed.priority : 'Средний',
+          aiConfidence,
+          description: parsed.description || 'ИИ проанализировал изображение.',
+          isValidIssue: true,
+          rejectionReason: '',
+          imageQuality: 'ok',
+          isDemo: false
+        });
+      } catch (err) {
+        showAiError(
+          'Ошибка соединения с сервером ИИ',
+          `Не удалось связаться с прокси Gemini API (${err?.message || 'проверьте подключение к интернету'}). Повторите попытку позже.`
+        );
+      } finally {
+        resetRunAiButton();
+      }
     }
 
     function showAiResult(res) {
       draftAiResult = res;
+      document.getElementById('aiErrorBox').classList.add('hidden');
+      document.getElementById('aiRejectBox').classList.add('hidden');
       const box = document.getElementById('aiResultBox');
       box.classList.remove('hidden');
-      document.getElementById('aiConfidenceText').textContent = `Точность: ${res.confidence}%`;
+
+      const modeBadge = document.getElementById('aiModeBadge');
+      if (res.isDemo) {
+        box.className = 'rounded-2xl border border-amber-300 bg-amber-50/70 p-4 space-y-2';
+        modeBadge.className = 'px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-200/80 text-amber-900 border border-amber-300';
+        modeBadge.textContent = 'Демо-данные, не реальный анализ';
+      } else {
+        box.className = 'rounded-2xl border border-cyan-200 bg-slate-50 p-4 space-y-2';
+        modeBadge.className = 'px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200';
+        modeBadge.textContent = 'Реальный анализ · Gemini Vision';
+      }
+
+      document.getElementById('aiConfidenceText').textContent = `Оценка уверенности ИИ: ${formatAiConfidence(res.aiConfidence)}`;
       document.getElementById('aiCategoryText').textContent = res.category;
       const pEl = document.getElementById('aiPriorityText');
       const pMeta = getPriorityMeta(res.priority);
@@ -1021,9 +2101,11 @@
       chip.addEventListener('click', () => {
         activeCategoryChip = chip.getAttribute('data-cat');
         document.querySelectorAll('.cat-chip').forEach(c => {
-          c.className = 'cat-chip px-3 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+          c.className = 'cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 transition';
+          c.setAttribute('aria-pressed', 'false');
         });
-        chip.className = 'cat-chip px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white transition';
+        chip.className = 'cat-chip min-h-[44px] px-3.5 py-2 rounded-full text-xs font-semibold bg-slate-900 text-white transition';
+        chip.setAttribute('aria-pressed', 'true');
         renderList();
         renderMarkers();
       });
@@ -1047,14 +2129,26 @@
       map.flyTo(ALMATY_CENTER, ALMATY_ZOOM, { duration: 0.6 });
     });
 
-    document.getElementById('upvoteBtn').addEventListener('click', () => {
+    document.getElementById('upvoteBtn').addEventListener('click', async () => {
       const item = issues.find(i => i.id === selectedId);
       if (!item) return;
-      item.votes += 1;
-      saveIssues();
-      document.getElementById('detailVotes').textContent = item.votes;
-      renderList();
-      showToast('Вы подтвердили проблему (+1)');
+      if (!supabaseClient) {
+        showToast('Подключите Supabase (SUPABASE_URL и SUPABASE_ANON_KEY) для общего сохранения');
+        return;
+      }
+      const btn = document.getElementById('upvoteBtn');
+      btn.disabled = true;
+      try {
+        const nextVotes = await upvoteIssueInCloud(item.id);
+        item.votes = nextVotes;
+        document.getElementById('detailVotes').textContent = item.votes;
+        renderList();
+        showToast('Подтверждение сохранено в общей БД (+1)');
+      } catch (err) {
+        showToast('Не удалось сохранить подтверждение в Supabase');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
     document.getElementById('adminDepartment').addEventListener('change', () => {
@@ -1135,15 +2229,21 @@
         }
       }
 
-      item.department = payload.dept;
-      item.status = 'Передано в акимат';
-      if (!item.comments) item.comments = [];
-      item.comments.push({
-        author: 'Система QALA AI',
-        text: `Обращение ${item.ticket} (${payload.dept}) сформировано для ${ADMIN_EMAIL}.`,
-        time: 'Только что'
-      });
-      saveIssues();
+      const systemCommentText = `Обращение ${item.ticket} (${payload.dept}) сформировано для ${ADMIN_EMAIL}.`;
+      if (supabaseClient) {
+        try {
+          if (isModerator()) {
+            await updateIssueInCloud(item.id, { department: payload.dept, status: 'Передано в акимат' });
+            item.department = payload.dept;
+            item.status = 'Передано в акимат';
+          }
+          const savedComment = await addCommentInCloud(item.id, 'Система QALA AI', systemCommentText);
+          if (!item.comments) item.comments = [];
+          item.comments.push(savedComment);
+        } catch (err) {
+          showToast('Письмо обработано, но не удалось записать обновление в Supabase');
+        }
+      }
       renderStats();
       renderList();
       openDetail(item.id, false);
@@ -1165,29 +2265,58 @@
       if (window.lucide) lucide.createIcons();
     });
 
-    document.getElementById('adminStatusSelect').addEventListener('change', (e) => {
+    document.getElementById('adminStatusSelect').addEventListener('change', async (e) => {
       const item = issues.find(i => i.id === selectedId);
       if (!item) return;
-      item.status = e.target.value;
-      saveIssues();
-      renderStats();
-      renderList();
-      openDetail(item.id, false);
-      showToast(`Статус обновлён: ${item.status}`);
+      if (!isModerator()) {
+        e.target.value = item.status;
+        showToast('Недостаточно прав: статус может менять только модератор');
+        return;
+      }
+      if (!supabaseClient) {
+        showToast('Подключите Supabase для обновления статуса в общей БД');
+        e.target.value = item.status;
+        return;
+      }
+      const prevStatus = item.status;
+      const nextStatus = e.target.value;
+      try {
+        await updateIssueInCloud(item.id, { status: nextStatus });
+        item.status = nextStatus;
+        renderStats();
+        renderList();
+        openDetail(item.id, false);
+        showToast(`Статус обновлён: ${item.status}`);
+      } catch (err) {
+        e.target.value = prevStatus;
+        showToast(`Запрещено базой данных: ${err?.message || 'проверьте права модератора'}`);
+      }
     });
 
-    document.getElementById('commentForm').addEventListener('submit', (e) => {
+    document.getElementById('commentForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('commentInput');
       const text = input.value.trim();
       const item = issues.find(i => i.id === selectedId);
       if (!text || !item) return;
-      if (!item.comments) item.comments = [];
-      item.comments.push({ author: 'Житель Алматы', text, time: 'Только что' });
-      input.value = '';
-      saveIssues();
-      renderComments(item);
-      showToast('Комментарий добавлен');
+      if (!supabaseClient) {
+        showToast('Подключите Supabase для отправки комментариев в общую БД');
+        return;
+      }
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const saved = await addCommentInCloud(item.id, 'Житель Алматы', text);
+        if (!item.comments) item.comments = [];
+        item.comments.push(saved);
+        input.value = '';
+        renderComments(item);
+        showToast('Комментарий сохранён в общей БД');
+      } catch (err) {
+        showToast('Не удалось сохранить комментарий в Supabase');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
 
     // Модалка добавления точки
@@ -1209,9 +2338,7 @@
         preview.src = draftPhotoDataUrl;
         preview.classList.remove('hidden');
         document.getElementById('uploadPlaceholder').classList.add('hidden');
-        draftAiResult = null;
-        document.getElementById('aiResultBox').classList.add('hidden');
-        updateSaveBtnState();
+        clearAiFeedback();
       };
       reader.readAsDataURL(file);
     });
@@ -1225,22 +2352,73 @@
         preview.src = draftPhotoDataUrl;
         preview.classList.remove('hidden');
         document.getElementById('uploadPlaceholder').classList.add('hidden');
-        draftAiResult = null;
-        document.getElementById('aiResultBox').classList.add('hidden');
-        updateSaveBtnState();
+        clearAiFeedback();
       });
     });
 
+    document.getElementById('modeRealBtn').addEventListener('click', () => setAnalysisMode('real'));
+    document.getElementById('modeDemoBtn').addEventListener('click', () => setAnalysisMode('demo'));
     document.getElementById('runAiBtn').addEventListener('click', analyzePhotoWithAI);
-
-    document.getElementById('pickOnMapBtn').addEventListener('click', () => {
-      document.getElementById('addModal').classList.add('hidden');
-      isPickingOnMap = true;
-      document.getElementById('mapPickBanner').classList.remove('hidden');
+    document.getElementById('retryAiBtn').addEventListener('click', analyzePhotoWithAI);
+    document.getElementById('chooseAnotherPhotoBtn').addEventListener('click', () => {
+      document.getElementById('photoUpload').click();
     });
 
-    document.getElementById('saveIssueBtn').addEventListener('click', () => {
-      if (!draftPhotoDataUrl || !draftAiResult) return;
+    document.getElementById('detectLocationBtn').addEventListener('click', requestUserGeolocation);
+    document.getElementById('geoThresholdSelect').addEventListener('change', () => {
+      document.getElementById('confirmManualLocationCheckbox').checked = false;
+      updateDistanceWarning();
+    });
+    document.getElementById('confirmManualLocationCheckbox').addEventListener('change', updateSaveBtnState);
+
+    document.getElementById('pickOnMapBtn').addEventListener('click', openMapPickerOverlay);
+    document.getElementById('miniMapPreviewWrap').addEventListener('click', openMapPickerOverlay);
+    document.getElementById('miniMapPreviewWrap').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openMapPickerOverlay();
+      }
+    });
+    document.getElementById('cancelMapPickerBtn').addEventListener('click', () => closeMapPickerOverlay(false));
+    document.getElementById('closeMapPickerBtn').addEventListener('click', () => closeMapPickerOverlay(false));
+    document.getElementById('savePickedPointBtn').addEventListener('click', () => closeMapPickerOverlay(true));
+    document.getElementById('pickerGeoBtn').addEventListener('click', requestPickerGeolocation);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const overlay = document.getElementById('mapPickerOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) {
+          e.preventDefault();
+          closeMapPickerOverlay(false);
+          return;
+        }
+        ['aiSettingsModal', 'authModal', 'addModal'].forEach(modalId => {
+          const m = document.getElementById(modalId);
+          if (m && !m.classList.contains('hidden')) {
+            e.preventDefault();
+            m.classList.add('hidden');
+          }
+        });
+      }
+    });
+
+    document.getElementById('saveIssueBtn').addEventListener('click', async () => {
+      if (
+        !draftPhotoDataUrl ||
+        !draftAiResult ||
+        draftAiResult.isError ||
+        draftAiResult.isValidIssue !== true ||
+        draftAiResult.imageQuality !== 'ok'
+      ) {
+        showToast('Публикация недоступна: фото не прошло проверку ИИ');
+        updateSaveBtnState();
+        return;
+      }
+      if (geoDistanceRequiresConfirm && !document.getElementById('confirmManualLocationCheckbox').checked) {
+        showToast('Подтвердите ручной выбор точки из-за большого расхождения с GPS');
+        updateSaveBtnState();
+        return;
+      }
       const userComment = document.getElementById('userCommentInput').value.trim();
       const customAddr = document.getElementById('addressInput').value.trim();
       const newId = Date.now();
@@ -1252,8 +2430,11 @@
         lon: draftCoords.lon,
         category: draftAiResult.category,
         priority: draftAiResult.priority,
-        confidence: draftAiResult.confidence,
-        aiMode: 'Vision AI',
+        aiConfidence: normalizeAiConfidence(draftAiResult.aiConfidence),
+        aiMode: draftAiResult.isDemo ? 'Демо-данные, не реальный анализ' : 'Реальный анализ',
+        isValidIssue: true,
+        imageQuality: 'ok',
+        rejectionReason: '',
         status: 'Новая',
         department: '',
         date: '04.12.2026',
@@ -1263,28 +2444,54 @@
         comments: []
       };
 
-      issues.unshift(newItem);
-      saveIssues();
+      if (!supabaseClient) {
+        showToast('Подключите Supabase (SUPABASE_URL и SUPABASE_ANON_KEY), чтобы сохранить обращение');
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveIssueBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Сохранение в облачную БД...';
+
+      let savedItem = null;
+      try {
+        savedItem = await createIssueInCloud(newItem);
+      } catch (err) {
+        showToast(`Ошибка сохранения в Supabase: ${err?.message || 'проверьте настройки БД'}`);
+        saveBtn.textContent = 'Сохранить точку на карту';
+        updateSaveBtnState();
+        return;
+      }
+
+      issues.unshift(savedItem);
       if (draftMarker) {
         map.removeLayer(draftMarker);
         draftMarker = null;
       }
 
       draftPhotoDataUrl = '';
-      draftAiResult = null;
       draftSampleType = null;
+      hasManuallyPickedPoint = false;
+      geoDistanceRequiresConfirm = false;
+      document.getElementById('confirmManualLocationCheckbox').checked = false;
+      document.getElementById('geoDistanceWarning').classList.add('hidden');
+      const pickTextReset = document.getElementById('pickOnMapBtnText');
+      if (pickTextReset) pickTextReset.textContent = 'Указать точку на карте';
+      document.getElementById('miniMapPreviewWrap').classList.add('hidden');
+      document.getElementById('selectedPlaceLabel').textContent = 'Центр Алматы (можно выбрать на карте)';
+      clearAiFeedback();
       document.getElementById('uploadPreview').classList.add('hidden');
       document.getElementById('uploadPlaceholder').classList.remove('hidden');
-      document.getElementById('aiResultBox').classList.add('hidden');
       document.getElementById('addressInput').value = '';
       document.getElementById('userCommentInput').value = '';
+      saveBtn.textContent = 'Сохранить точку на карту';
       updateSaveBtnState();
       document.getElementById('addModal').classList.add('hidden');
 
       renderStats();
       renderList();
-      openDetail(newId, true);
-      showToast('Новая точка добавлена на карту!');
+      openDetail(savedItem.id, true);
+      showToast('Обращение сохранено в общей БД Supabase!');
     });
 
     // Настройки ИИ и почты (кнопка скрыта для публикации)
@@ -1311,12 +2518,95 @@
       showToast('Ключи удалены');
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    // Ролевая модель и вход модератора
+    document.getElementById('roleBadgeBtn').addEventListener('click', () => {
+      document.getElementById('authErrorText').classList.add('hidden');
+      document.getElementById('authModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeAuthModalBtn').addEventListener('click', () => {
+      document.getElementById('authModal').classList.add('hidden');
+    });
+    document.getElementById('moderatorLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('authErrorText');
+      const btn = document.getElementById('modLoginBtn');
+      errEl.classList.add('hidden');
+
+      if (!supabaseClient) {
+        errEl.textContent = 'Supabase не подключён.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const email = document.getElementById('modEmailInput').value.trim();
+      const password = document.getElementById('modPasswordInput').value;
+      btn.disabled = true;
+      btn.textContent = 'Проверка прав...';
+      try {
+        const authPromise = supabaseClient.auth.signInWithPassword({ email, password });
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error('Превышено время ожидания ответа от Supabase (12 сек). Проверьте соединение и попробуйте снова.')), 12000)
+        );
+        const { data, error } = await Promise.race([authPromise, timeoutPromise]);
+        if (error) throw error;
+        const signedUser = data?.user || data?.session?.user || null;
+        if (!signedUser) {
+          throw new Error('Supabase не вернул данные пользователя.');
+        }
+
+        await syncUserRoleFromCloud(signedUser);
+        if (!isModerator()) {
+          await supabaseClient.auth.signOut();
+          currentUser = null;
+          currentUserRole = 'resident';
+          applyRoleUI();
+          errEl.textContent = 'У этого аккаунта нет роли модератора в таблице user_roles.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('modPasswordInput').value = '';
+        document.getElementById('authModal').classList.add('hidden');
+        showToast('Вход выполнен: активна роль Модератор');
+      } catch (err) {
+        errEl.textContent = err?.message || 'Неверный email или пароль';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Войти как модератор';
+      }
+    });
+    document.getElementById('modLogoutBtn').addEventListener('click', async () => {
+      if (supabaseClient) {
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+      }
+      currentUser = null;
+      currentUserRole = 'resident';
+      applyRoleUI();
+      document.getElementById('authModal').classList.add('hidden');
+      showToast('Вы вернулись к роли Житель');
+    });
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      applyRoleUI();
       renderStats();
       initMap();
       renderList();
       renderMarkers();
       if (window.lucide) lucide.createIcons();
+
+      if (initSupabaseClient()) {
+        try {
+          await syncUserRoleFromCloud();
+        } catch (e) {}
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          const sessionUser = session?.user || null;
+          setTimeout(() => {
+            syncUserRoleFromCloud(sessionUser).catch(() => {});
+          }, 0);
+        });
+        await fetchIssuesFromCloud(false);
+        subscribeToRealtimeUpdates();
+      }
     });
   </script>
 </body>
